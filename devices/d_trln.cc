@@ -464,17 +464,20 @@ void DEV_TRANSLINE::tr_load()
   tr_load_source(n_(IN2),  n_(IN1),  &_ir0, &_ir1);
 }
 /*--------------------------------------------------------------------------*/
+template<>
+double getf0(WAVE::const_reverse_iterator f) {return f->second;}
+/*--------------------------------------------------------------------------*/
 /* limit the time step to no larger than a line length.
  */
 TIME_PAIR DEV_TRANSLINE::tr_review()
 {
+  // COMPONENT::tr_review();
   const COMMON_TRANSLINE* c=prechecked_cast<const COMMON_TRANSLINE*>(common());
   assert(c);
-  assert(_time_by.dt_estimate() == c->real_td);
   double td = c->real_td;
 
   if(_forward.latest_time() >= _sim->_time0){
-    // assert(td >= _dt);
+    // assert(td >= _dt); BUG?
     _yR = _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder);
     _yF = _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder);
   }else{
@@ -488,7 +491,41 @@ TIME_PAIR DEV_TRANSLINE::tr_review()
     _yF = (vi - (1.-r)*(vo)) / ((2.-r)*r);
   }
 
-  return _time_by; // ok to miss the spikes, for now
+  assert(_time[0] == _sim->_time0);
+///      assert _w.back().first < t+_delay
+
+  _time_by.reset();
+  if (order() > 0) {
+    
+#if 1
+    double timestep = tr_review_trunc_error(_forward.rbegin(), &_yF);
+    timestep = std::min(timestep, tr_review_trunc_error(_reflect.rbegin(), &_yR));
+#else
+    assert(_reflect.latest_time() < _sim->_time0 + td);
+    _reflect.push(_sim->_time0, _yR);
+    _forward.push(_sim->_time0, _yF);
+    double timestep = tr_review_trunc_error(_forward.rbegin());
+    timestep = std::min(timestep, tr_review_trunc_error(_reflect.rbegin()));
+    _reflect.pop();
+    _forward.pop();
+#endif
+
+    if(timestep > c->real_td){
+      timestep = c->real_td;
+    }else{
+    }
+    if(tr_review_check(timestep)){
+    }else{
+      // event in the past indicates non-convergence.
+      //_time_by.min_event(_time[1] + timestep);
+      _time_by.set_nok();
+    }
+    _time_by.min_dt_estimate(timestep);
+  }else{ untested();
+  }
+  trace2("TLINE::tr_review", _time_by.is_ok(), _time_by.dt_estimate());
+  assert(_time_by.dt_estimate() != NEVER || _time_by.is_ok());
+  return _time_by;
 }
 /*--------------------------------------------------------------------------*/
 /* after this step is all done, determine the reflections and send them on.
