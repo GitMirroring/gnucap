@@ -76,6 +76,8 @@ private:
   COMPLEX _y12;// AC equiv ckt
   // using base class _loss0 and _loss1 to stash 1/z0 so it can be passed by pointer
   // to tr_load.  It is not "loss".  This model is for a lossless t-line,
+  double _yR; // candidate _reflect push
+  double _yF; // candidate _forward push
 private:
   explicit	DEV_TRANSLINE(const DEV_TRANSLINE& p)
     :ELEMENT(p), _forward(), _reflect(), _if0(0), _ir0(0), _if1(0), _ir1(0) {}
@@ -469,22 +471,12 @@ TIME_PAIR DEV_TRANSLINE::tr_review()
   const COMMON_TRANSLINE* c=prechecked_cast<const COMMON_TRANSLINE*>(common());
   assert(c);
   assert(_time_by.dt_estimate() == c->real_td);
-  return _time_by; // ok to miss the spikes, for now
-}
-/*--------------------------------------------------------------------------*/
-/* after this step is all done, determine the reflections and send them on.
- */
-void DEV_TRANSLINE::tr_accept()
-{
-  const COMMON_TRANSLINE* c = prechecked_cast<const COMMON_TRANSLINE*>(common());
-  assert(c);
   double td = c->real_td;
-  double R;
-  double F;
+
   if(_forward.latest_time() >= _sim->_time0){
     // assert(td >= _dt);
-    R = _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder);
-    F = _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder);
+    _yR = _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder);
+    _yF = _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder);
   }else{
     double r = td / _dt;
     assert(r<1.);
@@ -492,12 +484,21 @@ void DEV_TRANSLINE::tr_accept()
     double vi = 2.*tr_involts() - r*_reflect.latest();
     double vo = 2.*tr_outvolts() - r*_forward.latest();
 
-    R = (vo - (1.-r)*(vi)) / ((2.-r)*r);
-    F = (vi - (1.-r)*(vo)) / ((2.-r)*r);
+    _yR = (vo - (1.-r)*(vi)) / ((2.-r)*r);
+    _yF = (vi - (1.-r)*(vo)) / ((2.-r)*r);
   }
 
-  _reflect.push(_sim->_time0, R);
-  _forward.push(_sim->_time0, F);
+  return _time_by; // ok to miss the spikes, for now
+}
+/*--------------------------------------------------------------------------*/
+/* after this step is all done, determine the reflections and send them on.
+ */
+void DEV_TRANSLINE::tr_accept()
+{
+  trace1(short_label().c_str(), _sim->_time0);
+
+  _reflect.push(_sim->_time0, _yR);
+  _forward.push(_sim->_time0, _yF);
 }
 /*--------------------------------------------------------------------------*/
 void DEV_TRANSLINE::tr_unload()
