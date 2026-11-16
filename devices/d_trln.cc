@@ -426,8 +426,8 @@ void DEV_TRANSLINE::advance()
 {
   const COMMON_TRANSLINE* c=prechecked_cast<const COMMON_TRANSLINE*>(common());
   assert(c);
-  _if0 = _forward.v_out(_sim->_time0, 1, false).f0/c->real_z0;
-  _ir0 = _reflect.v_out(_sim->_time0, 1, false).f0/c->real_z0;
+  _if0 = _forward.v_out(_sim->_time0, OPT::trsteporder, false).f0/c->real_z0;
+  _ir0 = _reflect.v_out(_sim->_time0, OPT::trsteporder, false).f0/c->real_z0;
   if (!conchk(_if0, _if1, OPT::abstol, OPT::reltol*.01)
        || !conchk(_ir0, _ir1, OPT::abstol, OPT::reltol*.01)) {
     q_load();
@@ -477,8 +477,8 @@ TIME_PAIR DEV_TRANSLINE::tr_review()
 void DEV_TRANSLINE::tr_accept()
 {
   trace3("TRLN::tr_acc", short_label(), _sim->_time0, _sim->is_advance_iteration());
-  _reflect.push(_sim->_time0, _forward.v_reflect(_sim->_time0, tr_outvolts()));
-  _forward.push(_sim->_time0, _reflect.v_reflect(_sim->_time0, tr_involts()));
+  _reflect.push(_sim->_time0, _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder));
+  _forward.push(_sim->_time0, _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder));
 }
 /*--------------------------------------------------------------------------*/
 void DEV_TRANSLINE::tr_unload()

@@ -47,7 +47,7 @@ public:
   FPOLY1   v_out(double t, int order=1, bool extend_flat=true)const;
   double   latest()const;
   double   latest_time()const;
-  double   v_reflect(double t, double v_total)const;
+  double   v_reflect(double t, double v_total, int order=1)const;
   WAVE&	   operator+=(const WAVE& x);
   WAVE&	   operator+=(double x);
   WAVE&	   operator*=(const WAVE& x);
@@ -138,10 +138,10 @@ inline double WAVE::latest() const
 //       v_total = actual voltage across the termination
 // returns: the value (voltage) to send back as the reflection
 //
-inline double WAVE::v_reflect(double t, double v_total)const
+inline double WAVE::v_reflect(double t, double v_total, int ord) const
 {
   // return (v_total*2 - v_out(t)); // de-noised
-  return dn_diff(v_total*2, v_out(t, 1, false).f0);
+  return dn_diff(v_total*2, v_out(t, ord, false).f0);
 }
 /*--------------------------------------------------------------------------*/
 inline WAVE& WAVE::operator+=(const WAVE& x)
