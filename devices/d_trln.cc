@@ -477,8 +477,10 @@ TIME_PAIR DEV_TRANSLINE::tr_review()
 void DEV_TRANSLINE::tr_accept()
 {
   trace3("TRLN::tr_acc", short_label(), _sim->_time0, _sim->is_advance_iteration());
-  _reflect.push(_sim->_time0, _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder));
-  _forward.push(_sim->_time0, _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder));
+  double f = _forward.v_reflect(_sim->_time0, tr_outvolts(), OPT::trsteporder);
+  double r = _reflect.v_reflect(_sim->_time0, tr_involts(), OPT::trsteporder);
+  _reflect.push(_sim->_time0, f);
+  _forward.push(_sim->_time0, r);
 }
 /*--------------------------------------------------------------------------*/
 void DEV_TRANSLINE::tr_unload()
